@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#F7F4FF">
+
+    <title>EMOSYNC | Listen Together</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="navbar">
+
+        <a href="index.html" class="brand">
+            EMO<span>SYNC</span>
+            <small>ONE BEAT. ONE CONNECTION.</small>
+        </a>
+
+        <div class="room-actions">
+
+            <button id="leaveRoomBtn"
+                    class="leave-btn"
+                    type="button">
+                Leave Room
+            </button>
+
+            <button id="logoutBtn"
+                    class="logout-btn"
+                    type="button">
+                Log Out
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <main class="container">
+
+        <!-- WELCOME SECTION -->
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <span class="eyebrow">
+                    ✦ MUSIC IS BETTER TOGETHER
+                </span>
+
+                <h1>
+                    Your music.<br>
+                    Your people.<br>
+                    <span>Your moment.</span>
+                </h1>
+
+                <p>
+                    Some songs are too good to enjoy alone.
+                    Create a listening room and share every beat
+                    with someone special.
+                </p>
+
+                <div class="hero-note">
+                    <span class="online-dot"></span>
+                    Connected to the EMOSYNC experience
+                </div>
+
+            </div>
+
+            <div class="hero-art">
+
+                <div class="music-orbit orbit-one"></div>
+                <div class="music-orbit orbit-two"></div>
+
+                <div class="music-disc">
+                    <span>♫</span>
+                </div>
+
+                <div class="floating-note note-one">♪</div>
+                <div class="floating-note note-two">♫</div>
+                <div class="floating-note note-three">✦</div>
+
+                <div class="art-caption">
+                    <span>♪</span>
+                    TWO DEVICES, ONE VIBE
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ROOM ACTIONS -->
+        <section class="room-section" id="lobby">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="eyebrow">LET'S GET CONNECTED</span>
+                    <h2>Start listening together</h2>
+                    <p>Choose how you want to connect.</p>
+                </div>
+
+            </div>
+
+
+            <div class="room-grid">
+
+                <!-- CREATE ROOM -->
+                <article class="card create-card">
+
+                    <div class="card-icon create-icon">
+                        ♫
+                    </div>
+
+                    <span class="card-label">
+                        BE THE HOST
+                    </span>
+
+                    <h2>Create a Room</h2>
+
+                    <p>
+                        Start your own listening session.
+                        Invite a friend and enjoy music together.
+                    </p>
+
+                    <button id="createRoomBtn"
+                            type="button">
+                        Create Room
+                        <span>→</span>
+                    </button>
+
+                </article>
+
+
+                <!-- JOIN ROOM -->
+                <article class="card join-card">
+
+                    <div class="card-icon join-icon">
+                        ♡
+                    </div>
+
+                    <span class="card-label">
+                        JOIN THE VIBE
+                    </span>
+
+                    <h2>Join a Room</h2>
+
+                    <p>
+                        Already have a room code?
+                        Enter it and join your friend's session.
+                    </p>
+
+                    <input
+                        type="text"
+                        id="roomCodeInput"
+                        placeholder="Enter 6-digit room code"
+                        maxlength="6"
+                        autocomplete="off"
+                        aria-label="Room code"
+                    >
+
+                    <button id="joinRoomBtn"
+                            type="button">
+                        Join Room
+                        <span>→</span>
+                    </button>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- SERVER STATUS -->
+        <div class="connection-status">
+
+            <span class="online-dot"></span>
+
+            <p id="statusMessage">
+                Connecting to EMOSYNC server...
+            </p>
+
+        </div>
+
+
+        <!-- LISTENING ROOM -->
+        <section class="room-panel hidden" id="roomPanel">
+
+            <div class="room-heading">
+
+                <span class="eyebrow">
+                    ✦ YOUR SHARED SPACE
+                </span>
+
+                <h2>Your Listening Room</h2>
+
+                <p>
+                    Your connection starts here.
+                    Bring your favourite music together.
+                </p>
+
+            </div>
+
+
+            <!-- ROOM CODE -->
+            <div class="room-code">
+
+                <p>YOUR ROOM CODE</p>
+
+                <h1 id="roomCodeDisplay">
+                    ------
+                </h1>
+
+            </div>
+
+
+            <!-- PARTICIPANTS -->
+            <p id="participantStatus">
+                Waiting for another listener...
+            </p>
+
+
+            <div class="listeners">
+
+                <div class="listener">
+
+                    <span class="listener-icon">
+                        🎧
+                    </span>
+
+                    <p>You</p>
+
+                </div>
+
+                <div class="listener">
+
+                    <span class="listener-icon">
+                        🎵
+                    </span>
+
+                    <p>Friend</p>
+
+                </div>
+
+            </div>
+
+
+            <!-- PLAYBACK CONTROLS -->
+            <div class="playback-controls">
+
+                <span class="eyebrow">
+                    SHARED MUSIC CONTROLS
+                </span>
+
+                <h3>Control the moment</h3>
+
+                <div class="player-buttons">
+
+                    <button id="playBtn" type="button">
+                        ▶ Play
+                    </button>
+
+                    <button id="pauseBtn" type="button">
+                        Ⅱ Pause
+                    </button>
+
+                </div>
+
+
+                <div class="seek-control">
+
+                    <label for="seekInput">
+                        Seek position (seconds)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="seekInput"
+                        min="0"
+                        value="0"
+                    >
+
+                    <button id="seekBtn" type="button">
+                        Update Position
+                    </button>
+
+                </div>
+
+
+                <p id="playbackStatus">
+                    Playback: Paused
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav class="mobile-nav" aria-label="Main navigation">
+
+    <button id="homeNavBtn" class="nav-item active" type="button">
+        <span>⌂</span>
+        <small>Home</small>
+    </button>
+
+    <button id="roomNavBtn" class="nav-item" type="button">
+        <span>♫</span>
+        <small>Listen</small>
+    </button>
+
+    <button id="profileNavBtn" class="nav-item" type="button">
+        <span>♡</span>
+        <small>Profile</small>
+    </button>
+
+</nav>
+
+<!-- PROFILE POPUP -->
+<div id="profilePanel" class="profile-overlay hidden">
+
+    <div class="profile-card">
+
+        <button id="closeProfileBtn" class="close-profile"
+                type="button" aria-label="Close profile">
+            ×
+        </button>
+
+        <div class="profile-avatar">♫</div>
+
+        <span class="eyebrow">YOUR EMOSYNC PROFILE</span>
+
+        <h2 id="profileName">EMOSYNC Listener</h2>
+
+        <p id="profileEmail">Loading account...</p>
+
+        <button id="profileLogoutBtn" type="button">
+            Log Out
+        </button>
+
+    </div>
+
+</div>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <h2>EMO<span>SYNC</span></h2>
+
+        <p>
+            One Beat. Two Devices. One Connection.
+        </p>
+
+        <small>
+            © 2026 EMOSYNC. Made for moments that matter.
+        </small>
+
+    </footer>
+
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+    <script src="supabase.js"></script>
+
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script src="auth-guard.js"></script>
+
+</body>
+</html>
