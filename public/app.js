@@ -1,5 +1,7 @@
 // EmoSync client: room handling + synced audio playback
-const socket = io();
+const socket = io({
+    auth: async (cb) => cb({ token: await window.emosyncGetToken?.() })
+});
 
 const $ = (id) => document.getElementById(id);
 const createRoomBtn = $("createRoomBtn");
@@ -219,7 +221,11 @@ socket.on("disconnect", () => {
     statusMessage.textContent = "Connection lost. Reconnecting...";
 });
 
-socket.on("connect_error", () => {
+socket.on("connect_error", (error) => {
+    if (error?.message === "Unauthorized") {
+        window.location.replace("/auth.html");
+        return;
+    }
     statusMessage.textContent = "Could not connect to the server.";
 });
 

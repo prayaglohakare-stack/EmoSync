@@ -6,10 +6,38 @@ const { Server } = require("socket.io");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const { createClient } = require("@supabase/supabase-js");
+const { START_LEAD_MS, positionNow: computePositionNow, parseSeekPosition } = require("./lib/sync");
+
+if (typeof process.loadEnvFile === "function") {
+    try {
+        process.loadEnvFile(path.join(__dirname, ".env"));
+    } catch (err) {
+        if (err.code !== "ENOENT") throw err;
+    }
+}
 
 const PORT = Number(process.env.PORT) || 3000;
+const REQUIRE_AUTH = process.env.REQUIRE_AUTH === "true";
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+
+if (REQUIRE_AUTH && (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY)) {
+    console.error("REQUIRE_AUTH=true requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to be set.");
+    process.exit(1);
+}
+
+const supabase = REQUIRE_AUTH
+    ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+            detectSessionInUrl: false
+        }
+    })
+    : null;
+
 const MAX_USERS_PER_ROOM = 2;
-const START_LEAD_MS = 600;          // gives both devices time to schedule a synced start
 const EMPTY_ROOM_GRACE_MS = 60_000; // keep an empty room briefly so reconnects survive
 const REACTIONS = new Set(["❤️", "😂", "😮", "🔥", "😢", "🎉"]);
 
@@ -18,6 +46,27 @@ const server = http.createServer(app);
 const io = new Server(server, {
     cors: { origin: process.env.CORS_ORIGIN || false }
 });
+
+if (REQUIRE_AUTH) {
+    io.use(async (socket, next) => {
+        const token = socket.handshake.auth?.token;
+        if (typeof token !== "string" || !token.trim()) {
+            return next(new Error("Unauthorized"));
+        }
+        try {
+            const { data, error } = await supabase.auth.getUser(token);
+            if (error || !data?.user) {
+                return next(new Error("Unauthorized"));
+            }
+            socket.data.userId = data.user.id;
+            return next();
+        } catch (_) {
+            return next(new Error("Unauthorized"));
+        }
+    });
+} else {
+    console.warn("WARNING: REQUIRE_AUTH is not true; Socket.IO connections are unauthenticated.");
+}
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -49,10 +98,8 @@ function generateRoomId() {
 }
 
 // Current playback position in seconds, derived from server time.
-function positionNow(room) {
-    const p = room.playback;
-    if (!p.isPlaying) return p.position;
-    return p.position + Math.max(0, Date.now() - p.updatedAt) / 1000;
+function positionNow(room, now = Date.now()) {
+    return computePositionNow(room.playback, now);
 }
 
 function publicPlayback(room) {
@@ -169,8 +216,8 @@ io.on("connection", (socket) => {
                 break;
             }
             case "seek": {
-                const t = Number(data.position);
-                if (!Number.isFinite(t) || t < 0 || t > 86_400) return;
+                const t = parseSeekPosition(data.position);
+                if (t === null) return;
                 p.position = t;
                 p.updatedAt = p.isPlaying ? now + START_LEAD_MS : now;
                 break;
