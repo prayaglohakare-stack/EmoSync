@@ -22,6 +22,13 @@ npm install
 cp .env.example .env   # optional
 npm start              # http://localhost:3000
 ```
+Environment variables (see `.env.example`):
+- `PORT`: server port (default `3000`)
+- `CORS_ORIGIN`: optional allowed Socket.IO origin (unset = same-origin only)
+- `SUPABASE_URL`: your Supabase project URL
+- `SUPABASE_PUBLISHABLE_KEY`: your Supabase publishable (or anon) key
+- `REQUIRE_AUTH`: set to `true` to require a valid Supabase access token on Socket.IO connections (defaults to `false` so local unauthenticated dev works)
+
 Open it in two browser windows, create a room in one and join with the code in the other.
 
 ## Adding music
