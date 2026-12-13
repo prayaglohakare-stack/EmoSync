@@ -275,24 +275,29 @@
                 </div>
 
 
+                <audio id="player" preload="auto"></audio>
+
                 <div class="seek-control">
 
-                    <label for="seekInput">
-                        Seek position (seconds)
+                    <label for="trackSelect">Track</label>
+                    <select id="trackSelect"></select>
+
+                    <label for="seekRange">
+                        Position <span id="timeLabel">0:00 / 0:00</span>
                     </label>
-
-                    <input
-                        type="number"
-                        id="seekInput"
-                        min="0"
-                        value="0"
-                    >
-
-                    <button id="seekBtn" type="button">
-                        Update Position
-                    </button>
+                    <input type="range" id="seekRange" min="0" max="0" value="0" step="1">
 
                 </div>
+
+                <div class="reaction-bar" id="reactionBar" aria-label="Send a reaction">
+                    <button type="button" data-emoji="❤️">❤️</button>
+                    <button type="button" data-emoji="😂">😂</button>
+                    <button type="button" data-emoji="😮">😮</button>
+                    <button type="button" data-emoji="🔥">🔥</button>
+                    <button type="button" data-emoji="😢">😢</button>
+                    <button type="button" data-emoji="🎉">🎉</button>
+                </div>
+                <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
 
 
                 <p id="playbackStatus">

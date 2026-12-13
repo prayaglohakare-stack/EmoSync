@@ -965,3 +965,60 @@ input:focus-visible {
     }
 
 }
+
+
+/* ---- Seek, track select, reactions ---- */
+.seek-control select,
+.seek-control input[type="range"] {
+    width: 100%;
+    margin-bottom: 12px;
+}
+.seek-control select {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #EAE6F5;
+    font: inherit;
+}
+#timeLabel {
+    float: right;
+    opacity: .7;
+    font-variant-numeric: tabular-nums;
+}
+.reaction-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+.reaction-bar button {
+    font-size: 1.4rem;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 1px solid #EAE6F5;
+    background: #fff;
+    cursor: pointer;
+    transition: transform .15s;
+}
+.reaction-bar button:active {
+    transform: scale(1.25);
+}
+.reaction-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 50;
+}
+.floating-reaction {
+    position: absolute;
+    bottom: 12%;
+    font-size: 2.4rem;
+    animation: floatUp 2.4s ease-out forwards;
+}
+.floating-reaction.from-friend {
+    font-size: 3rem;
+}
+@keyframes floatUp {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(-60vh); opacity: 0; }
+}
