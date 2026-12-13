@@ -241,6 +241,11 @@ test("HTTP endpoints, YouTube search/URL lookup, room playlist sync, double trac
     assert.equal(job.total, 1);
 
     // Two Socket.IO clients share room playlist & playback
+    assert.equal(
+        typeof globalThis.WebSocket,
+        "function",
+        "globalThis.WebSocket is required for WebSocket transport tests (run via `npm test` / `--experimental-websocket` on Node 20)."
+    );
     const c1 = ioClient(baseUrl, { transports: ["websocket"] });
     const c2 = ioClient(baseUrl, { transports: ["websocket"] });
     t.after(() => { c1.disconnect(); c2.disconnect(); });

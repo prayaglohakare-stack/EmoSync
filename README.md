@@ -12,6 +12,7 @@
 - Live floating emoji reactions & reconnect recovery
 
 ## Installation & Run Locally
+Requires **Node.js >= 20** (tested on Node 20 LTS and Node 24 LTS).
 ```bash
 npm install
 cp .env.example .env
@@ -62,10 +63,9 @@ YouTube search uses a public API key, while saving playlists to a user's YouTube
 - **Autoplay**: Browsers may require a click on Play or the YouTube player before unmuted playback starts remotely.
 
 ## Running Tests & Checks
+`npm test` uses `node --experimental-websocket --test` so the Socket.IO WebSocket client integration tests run identically on Node 20 and Node 22/24+.
 ```bash
 npm test
-node --check server.js
-node --check public/app.js
-node --check public/player.js
+for file in server.js lib/*.js public/*.js test/*.js; do node --check "$file"; done
 npm audit --omit=dev
 ```
