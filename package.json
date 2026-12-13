@@ -21,7 +21,6 @@
   },
   "homepage": "https://github.com/rutika-6177/EmoSync#readme",
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"
