@@ -8,7 +8,8 @@
 - NTP-style clock offset estimation plus drift correction every 2 seconds
 - Live emoji reactions that float across both screens
 - Auto-rejoin after network drops (60 s room grace period)
-- Supabase email auth
+- Free in-app music search (Jamendo), plus your own local files
+- No accounts: share the room code and listen
 
 ## How sync works
 1. On connect, each client pings the server several times and keeps the lowest-latency sample to estimate its clock offset.
@@ -19,10 +20,15 @@
 ## Run locally
 ```bash
 npm install
-cp .env.example .env   # optional
+cp .env.example .env   # add JAMENDO_CLIENT_ID for music search
 npm start              # http://localhost:3000
 ```
 Open it in two browser windows, create a room in one and join with the code in the other.
+
+## Music sources
+**Search (Jamendo):** get a free client ID at https://devportal.jamendo.com, set `JAMENDO_CLIENT_ID` in `.env`, and restart. Search appears inside the room; "Play together" loads the song on both devices. Jamendo offers royalty-free indie music for personal use and demos—check their terms before any commercial use.
+
+**Local files:** add tracks to `data/playlist.json` as shown below.
 
 ## Adding music
 Edit `data/playlist.json`:
@@ -34,14 +40,12 @@ Only use audio you have the rights to. `public/audio/sample.wav` is a generated 
 ## Project layout
 | Path | Purpose |
 |---|---|
-| `server.js` | Express + Socket.IO, room state, sync logic |
-| `public/app.js` | Client: rooms, synced player, reactions |
-| `public/auth*.{html,js,css}` | Supabase login/signup |
-| `public/admin*` | Admin track upload (Supabase Storage) |
-| `data/playlist.json` | Track list |
+| `server.js` | Express + Socket.IO, room state, sync logic, Jamendo search proxy |
+| `public/app.js` | Client: rooms, music search, synced player, reactions |
+| `data/playlist.json` | Local track list |
 
 ## Roadmap
-- Serve tracks from Supabase Storage via signed URLs
-- Server-side verification of Supabase JWTs on socket connect
+- Optional YouTube mode (paste a link, looser sync)
+- Deploy a live demo
 - Reaction history / shared "mood" indicator
 - Tests for the sync math, and CI

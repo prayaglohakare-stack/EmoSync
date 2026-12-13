@@ -13,6 +13,16 @@ const START_LEAD_MS = 600;          // gives both devices time to schedule a syn
 const EMPTY_ROOM_GRACE_MS = 60_000; // keep an empty room briefly so reconnects survive
 const REACTIONS = new Set(["❤️", "😂", "😮", "🔥", "😢", "🎉"]);
 
+if (typeof process.loadEnvFile === "function") {
+    try {
+        process.loadEnvFile(path.join(__dirname, ".env"));
+    } catch (err) {
+        if (err.code !== "ENOENT") throw err;
+    }
+}
+
+const clip = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -42,6 +52,80 @@ function loadTracks() {
 }
 app.get("/api/tracks", (req, res) => res.json(loadTracks()));
 
+// Accept only audio URLs hosted by Jamendo (https) so clients can't be pointed at arbitrary URLs.
+function isJamendoUrl(u) {
+    try {
+        const url = new URL(u);
+        return url.protocol === "https:" &&
+            (url.hostname === "jamendo.com" || url.hostname.endsWith(".jamendo.com"));
+    } catch { return false; }
+}
+
+// Turn a client-supplied track into a safe, normalised track object (or null).
+function resolveTrack(input) {
+    if (!input || typeof input !== "object") return null;
+    const local = loadTracks().find(t => t.id === input.id);
+    if (local) return { id: local.id, title: clip(local.title, 100), artist: clip(local.artist, 100), url: local.url };
+    if (typeof input.id === "string" && input.id.startsWith("jm-") && isJamendoUrl(input.url)) {
+        return { id: clip(input.id, 40), title: clip(input.title, 100), artist: clip(input.artist, 100), url: input.url };
+    }
+    return null;
+}
+
+// ---------- Jamendo search (proxied so the client id stays on the server) ----------
+const searchCache = new Map(); // query -> { at, data }
+const searchHits = new Map();  // ip -> { count, reset }
+
+app.get("/api/search", async (req, res) => {
+    const clientId = process.env.JAMENDO_CLIENT_ID || "";
+    if (!clientId) {
+        return res.status(503).json({ error: "Music search is not configured (set JAMENDO_CLIENT_ID)." });
+    }
+    const q = clip(req.query.q, 60).trim();
+    if (!q) return res.json([]);
+
+    const now = Date.now();
+    const hit = searchHits.get(req.ip) || { count: 0, reset: now + 60_000 };
+    if (now > hit.reset) { hit.count = 0; hit.reset = now + 60_000; }
+    hit.count += 1;
+    searchHits.set(req.ip, hit);
+    if (hit.count > 20) return res.status(429).json({ error: "Too many searches. Try again in a minute." });
+
+    const key = q.toLowerCase();
+    const cached = searchCache.get(key);
+    if (cached && now - cached.at < 5 * 60_000) return res.json(cached.data);
+
+    try {
+        const url = new URL("https://api.jamendo.com/v3.0/tracks/");
+        url.search = new URLSearchParams({
+            client_id: clientId,
+            format: "json",
+            limit: "10",
+            search: q,
+            audioformat: "mp32",
+            order: "popularity_total"
+        });
+        const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+        if (!r.ok) throw new Error(`Jamendo ${r.status}`);
+        const json = await r.json();
+        const data = (json.results || [])
+            .filter(t => t.audio && isJamendoUrl(t.audio))
+            .map(t => ({
+                id: `jm-${t.id}`,
+                title: clip(t.name, 100),
+                artist: clip(t.artist_name, 100),
+                url: t.audio,
+                duration: Number(t.duration) || null
+            }));
+        searchCache.set(key, { at: now, data });
+        if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
+        res.json(data);
+    } catch (err) {
+        console.error("Search failed:", err.message);
+        res.status(502).json({ error: "Music search failed. Try again." });
+    }
+});
+
 function generateRoomId() {
     let id;
     do { id = crypto.randomBytes(3).toString("hex").toUpperCase(); } while (rooms.has(id));
@@ -58,7 +142,7 @@ function positionNow(room) {
 function publicPlayback(room) {
     const now = Date.now();
     return {
-        trackId: room.playback.trackId,
+        track: room.playback.track,
         isPlaying: room.playback.isPlaying,
         position: positionNow(room),
         startAt: room.playback.isPlaying && room.playback.updatedAt > now ? room.playback.updatedAt : null,
@@ -109,7 +193,7 @@ io.on("connection", (socket) => {
             id,
             users: new Set([socket.id]),
             deleteTimer: null,
-            playback: { trackId: loadTracks()[0].id, isPlaying: false, position: 0, updatedAt: Date.now() }
+            playback: { track: loadTracks()[0], isPlaying: false, position: 0, updatedAt: Date.now() }
         };
         rooms.set(id, room);
         socket.join(id);
@@ -176,8 +260,9 @@ io.on("connection", (socket) => {
                 break;
             }
             case "set-track": {
-                if (!loadTracks().some(t => t.id === data.trackId)) return;
-                p.trackId = data.trackId;
+                const track = resolveTrack(data.track);
+                if (!track) return;
+                p.track = track;
                 p.position = 0;
                 p.isPlaying = false;
                 p.updatedAt = now;
@@ -190,7 +275,7 @@ io.on("connection", (socket) => {
         // Everyone (including the sender) gets the same authoritative command.
         io.to(socket.data.roomId).emit("playback-update", {
             action: data.action,
-            trackId: p.trackId,
+            track: p.track,
             isPlaying: p.isPlaying,
             position: p.position,
             startAt: p.isPlaying ? p.updatedAt : null, // server-clock ms when playback begins

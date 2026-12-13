@@ -32,12 +32,6 @@
                 Leave Room
             </button>
 
-            <button id="logoutBtn"
-                    class="logout-btn"
-                    type="button">
-                Log Out
-            </button>
-
         </div>
 
     </header>
@@ -277,6 +271,16 @@
 
                 <audio id="player" preload="auto"></audio>
 
+                <div class="search-control" id="searchControl">
+                    <label for="searchInput">Find music (free, via Jamendo)</label>
+                    <div class="search-row">
+                        <input type="search" id="searchInput" placeholder="Search songs or artists" maxlength="60" autocomplete="off">
+                        <button id="searchBtn" type="button">Search</button>
+                    </div>
+                    <p id="searchStatus" class="search-status"></p>
+                    <ul id="searchResults" class="search-results"></ul>
+                </div>
+
                 <div class="seek-control">
 
                     <label for="trackSelect">Track</label>
@@ -324,38 +328,7 @@
         <small>Listen</small>
     </button>
 
-    <button id="profileNavBtn" class="nav-item" type="button">
-        <span>♡</span>
-        <small>Profile</small>
-    </button>
-
 </nav>
-
-<!-- PROFILE POPUP -->
-<div id="profilePanel" class="profile-overlay hidden">
-
-    <div class="profile-card">
-
-        <button id="closeProfileBtn" class="close-profile"
-                type="button" aria-label="Close profile">
-            ×
-        </button>
-
-        <div class="profile-avatar">♫</div>
-
-        <span class="eyebrow">YOUR EMOSYNC PROFILE</span>
-
-        <h2 id="profileName">EMOSYNC Listener</h2>
-
-        <p id="profileEmail">Loading account...</p>
-
-        <button id="profileLogoutBtn" type="button">
-            Log Out
-        </button>
-
-    </div>
-
-</div>
 
 
     <!-- FOOTER -->
@@ -375,13 +348,9 @@
 
 
     <!-- SCRIPTS -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-
-    <script src="supabase.js"></script>
-
     <script src="/socket.io/socket.io.js"></script>
 
-    <script src="auth-guard.js"></script>
+    <script src="app.js"></script>
 
 </body>
 </html>

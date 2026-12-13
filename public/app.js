@@ -20,11 +20,14 @@ const seekRange = $("seekRange");
 const timeLabel = $("timeLabel");
 const reactionBar = $("reactionBar");
 const reactionLayer = $("reactionLayer");
+const searchInput = $("searchInput");
+const searchBtn = $("searchBtn");
+const searchStatus = $("searchStatus");
+const searchResults = $("searchResults");
 
 let currentRoomId = null;
-let tracks = [];
-let currentTrackId = null;
-let pendingTrackId = null;
+let localTracks = [];
+let currentTrack = null;
 let clockOffset = 0;           // serverTime - clientTime (ms)
 let desired = null;            // last authoritative state { isPlaying, position, startAt }
 let startTimer = null;
@@ -60,30 +63,67 @@ async function syncClock(samples = 6) {
 // ---------- Tracks ----------
 async function loadTracks() {
     try {
-        tracks = await (await fetch("/api/tracks")).json();
+        localTracks = await (await fetch("/api/tracks")).json();
     } catch {
-        tracks = [];
+        localTracks = [];
     }
-    trackSelect.replaceChildren(...tracks.map((t) => {
+    renderTrackSelect();
+}
+
+function renderTrackSelect() {
+    const options = [...localTracks];
+    // Keep a search-picked track visible in the dropdown
+    if (currentTrack && !options.some(t => t.id === currentTrack.id)) options.push(currentTrack);
+    trackSelect.replaceChildren(...options.map((t) => {
         const o = document.createElement("option");
         o.value = t.id;
         o.textContent = `${t.title} · ${t.artist}`;
         return o;
     }));
-    if (pendingTrackId) setTrack(pendingTrackId);
+    if (currentTrack) trackSelect.value = currentTrack.id;
 }
 
-function setTrack(trackId) {
-    if (!trackId) return;
-    pendingTrackId = trackId;
-    if (trackId === currentTrackId) return;
-    const track = tracks.find(t => t.id === trackId);
-    if (!track) return;
-    currentTrackId = trackId;
-    trackSelect.value = trackId;
+function setTrack(track) {
+    if (!track || track.id === currentTrack?.id) return;
+    currentTrack = track;
+    renderTrackSelect();
     player.src = track.url;
     player.load();
 }
+
+function requestTrack(track) {
+    if (!currentRoomId) return;
+    socket.emit("playback-control", { action: "set-track", track });
+}
+
+// ---------- Music search (Jamendo, proxied by the server) ----------
+async function runSearch() {
+    const q = searchInput.value.trim();
+    if (!q) return;
+    searchStatus.textContent = "Searching...";
+    searchResults.replaceChildren();
+    try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Search failed.");
+        searchStatus.textContent = data.length ? "" : "No results. Try another search.";
+        searchResults.replaceChildren(...data.map((t) => {
+            const li = document.createElement("li");
+            const info = document.createElement("span");
+            info.textContent = `${t.title} · ${t.artist}`;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = "Play together";
+            btn.addEventListener("click", () => requestTrack(t));
+            li.append(info, btn);
+            return li;
+        }));
+    } catch (err) {
+        searchStatus.textContent = err.message;
+    }
+}
+searchBtn.addEventListener("click", runSearch);
+searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
 
 // ---------- Applying the shared state ----------
 function expectedPosition() {
@@ -93,10 +133,10 @@ function expectedPosition() {
 }
 
 function applyState(state) {
-    // state: { trackId, isPlaying, position, startAt?, serverTime }
+    // state: { track, isPlaying, position, startAt?, serverTime }
     if (!state) return;
     clearTimeout(startTimer);
-    setTrack(state.trackId);
+    setTrack(state.track);
 
     desired = {
         isPlaying: state.isPlaying,
@@ -173,8 +213,8 @@ seekRange.addEventListener("change", () => {
     socket.emit("playback-control", { action: "seek", position: Number(seekRange.value) });
 });
 trackSelect.addEventListener("change", () => {
-    if (!currentRoomId) return;
-    socket.emit("playback-control", { action: "set-track", trackId: trackSelect.value });
+    const track = [...localTracks, currentTrack].find(t => t && t.id === trackSelect.value);
+    if (track) requestTrack(track);
 });
 playBtn.addEventListener("click", () => {
     if (!currentRoomId) return;
@@ -289,86 +329,22 @@ loadTracks();
 
 
 // ========================================
-// EMOSYNC MOBILE NAVIGATION + PROFILE
+// MOBILE NAVIGATION
 // ========================================
-
-const homeNavBtn = document.getElementById("homeNavBtn");
-const roomNavBtn = document.getElementById("roomNavBtn");
-const profileNavBtn = document.getElementById("profileNavBtn");
-
-const profilePanel = document.getElementById("profilePanel");
-const closeProfileBtn = document.getElementById("closeProfileBtn");
-const profileLogoutBtn = document.getElementById("profileLogoutBtn");
+const homeNavBtn = $("homeNavBtn");
+const roomNavBtn = $("roomNavBtn");
 
 function setActiveNav(activeButton) {
-    document.querySelectorAll(".nav-item").forEach(button => {
-        button.classList.remove("active");
-    });
-
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
     activeButton.classList.add("active");
 }
 
-// Home navigation
 homeNavBtn.addEventListener("click", () => {
     setActiveNav(homeNavBtn);
-
-    document.querySelector(".hero").scrollIntoView({
-        behavior: "smooth"
-    });
+    document.querySelector(".hero").scrollIntoView({ behavior: "smooth" });
 });
 
-// Listening room navigation
 roomNavBtn.addEventListener("click", () => {
     setActiveNav(roomNavBtn);
-
-    const destination = currentRoomId ? roomPanel : lobby;
-
-    destination.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
+    (currentRoomId ? roomPanel : lobby).scrollIntoView({ behavior: "smooth", block: "start" });
 });
-
-// Open profile
-profileNavBtn.addEventListener("click", () => {
-    setActiveNav(profileNavBtn);
-
-    const user = window.emosyncUser;
-
-    if (user) {
-        const metadata = user.user_metadata || {};
-
-        document.getElementById("profileName").textContent =
-            metadata.display_name || metadata.username || "EMOSYNC Listener";
-
-        document.getElementById("profileEmail").textContent =
-            user.email || "Email unavailable";
-    }
-
-    profilePanel.classList.remove("hidden");
-});
-
-// Close profile
-closeProfileBtn.addEventListener("click", () => {
-    profilePanel.classList.add("hidden");
-    setActiveNav(homeNavBtn);
-});
-
-// Close when clicking outside the profile card
-profilePanel.addEventListener("click", (event) => {
-    if (event.target === profilePanel) {
-        profilePanel.classList.add("hidden");
-        setActiveNav(homeNavBtn);
-    }
-});
-
-// Profile logout
-profileLogoutBtn.addEventListener("click", () => {
-    const existingLogoutButton = document.getElementById("logoutBtn");
-
-    if (existingLogoutButton) {
-        existingLogoutButton.click();
-    }
-});
-
-console.log("EMOSYNC mobile navigation initialized!");
