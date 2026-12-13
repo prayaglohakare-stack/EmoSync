@@ -6,12 +6,8 @@ const { Server } = require("socket.io");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
-
-const PORT = Number(process.env.PORT) || 3000;
-const MAX_USERS_PER_ROOM = 2;
-const START_LEAD_MS = 600;          // gives both devices time to schedule a synced start
-const EMPTY_ROOM_GRACE_MS = 60_000; // keep an empty room briefly so reconnects survive
-const REACTIONS = new Set(["❤️", "😂", "😮", "🔥", "😢", "🎉"]);
+const { START_LEAD_MS, positionNow: computePositionNow, parseSeekPosition } = require("./lib/sync");
+const { clip, isJamendoUrl, resolveTrack } = require("./lib/tracks");
 
 if (typeof process.loadEnvFile === "function") {
     try {
@@ -21,7 +17,10 @@ if (typeof process.loadEnvFile === "function") {
     }
 }
 
-const clip = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+const PORT = Number(process.env.PORT) || 3000;
+const MAX_USERS_PER_ROOM = 2;
+const EMPTY_ROOM_GRACE_MS = 60_000; // keep an empty room briefly so reconnects survive
+const REACTIONS = new Set(["❤️", "😂", "😮", "🔥", "😢", "🎉"]);
 
 const app = express();
 const server = http.createServer(app);
@@ -51,26 +50,6 @@ function loadTracks() {
     return [{ id: "sample", title: "Sample Track", artist: "EmoSync", url: "/audio/sample.wav" }];
 }
 app.get("/api/tracks", (req, res) => res.json(loadTracks()));
-
-// Accept only audio URLs hosted by Jamendo (https) so clients can't be pointed at arbitrary URLs.
-function isJamendoUrl(u) {
-    try {
-        const url = new URL(u);
-        return url.protocol === "https:" &&
-            (url.hostname === "jamendo.com" || url.hostname.endsWith(".jamendo.com"));
-    } catch { return false; }
-}
-
-// Turn a client-supplied track into a safe, normalised track object (or null).
-function resolveTrack(input) {
-    if (!input || typeof input !== "object") return null;
-    const local = loadTracks().find(t => t.id === input.id);
-    if (local) return { id: local.id, title: clip(local.title, 100), artist: clip(local.artist, 100), url: local.url };
-    if (typeof input.id === "string" && input.id.startsWith("jm-") && isJamendoUrl(input.url)) {
-        return { id: clip(input.id, 40), title: clip(input.title, 100), artist: clip(input.artist, 100), url: input.url };
-    }
-    return null;
-}
 
 // ---------- Jamendo search (proxied so the client id stays on the server) ----------
 const searchCache = new Map(); // query -> { at, data }
@@ -133,10 +112,8 @@ function generateRoomId() {
 }
 
 // Current playback position in seconds, derived from server time.
-function positionNow(room) {
-    const p = room.playback;
-    if (!p.isPlaying) return p.position;
-    return p.position + Math.max(0, Date.now() - p.updatedAt) / 1000;
+function positionNow(room, now = Date.now()) {
+    return computePositionNow(room.playback, now);
 }
 
 function publicPlayback(room) {
@@ -253,14 +230,14 @@ io.on("connection", (socket) => {
                 break;
             }
             case "seek": {
-                const t = Number(data.position);
-                if (!Number.isFinite(t) || t < 0 || t > 86_400) return;
+                const t = parseSeekPosition(data.position);
+                if (t === null) return;
                 p.position = t;
                 p.updatedAt = p.isPlaying ? now + START_LEAD_MS : now;
                 break;
             }
             case "set-track": {
-                const track = resolveTrack(data.track);
+                const track = resolveTrack(data.track, loadTracks());
                 if (!track) return;
                 p.track = track;
                 p.position = 0;

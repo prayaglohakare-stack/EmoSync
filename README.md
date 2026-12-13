@@ -23,6 +23,11 @@ npm install
 cp .env.example .env   # add JAMENDO_CLIENT_ID for music search
 npm start              # http://localhost:3000
 ```
+Environment variables (see `.env.example`):
+- `PORT`: server port (default `3000`)
+- `CORS_ORIGIN`: optional allowed Socket.IO origin (unset = same-origin only)
+- `JAMENDO_CLIENT_ID`: optional free Jamendo client ID for in-app search
+
 Open it in two browser windows, create a room in one and join with the code in the other.
 
 ## Music sources
@@ -43,6 +48,11 @@ Only use audio you have the rights to. `public/audio/sample.wav` is a generated 
 | `server.js` | Express + Socket.IO, room state, sync logic, Jamendo search proxy |
 | `public/app.js` | Client: rooms, music search, synced player, reactions |
 | `data/playlist.json` | Local track list |
+
+## Tests
+```bash
+npm test
+```
 
 ## Roadmap
 - Optional YouTube mode (paste a link, looser sync)
