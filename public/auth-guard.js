@@ -20,6 +20,8 @@
 
         console.log("EMOSYNC: User authenticated!");
 
+        window.emosyncGetToken = async () => (await supabaseClient.auth.getSession()).data.session?.access_token;
+
         // Load the existing application
         const appScript = document.createElement("script");
         appScript.src = "/app.js";
